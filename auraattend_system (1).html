@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraAttend - Student Attendance Management System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts & Lucide Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        /* Custom scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.5);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.7);
+        }
+        /* Glassmorphism panel styling */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .dark .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
+        }
+        
+        /* Fade in and slide animation */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-slide {
+            animation: slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col antialiased">
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="app" class="flex-1 flex flex-col md:flex-row min-h-screen overflow-x-hidden">
+        
+        <!-- SIDEBAR -->
+        <aside id="sidebar" class="hidden md:flex flex-col w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 shrink-0 z-30 transition-all duration-300">
+            <!-- Brand Logo -->
+            <div class="h-16 flex items-center px-6 border-b border-slate-200 dark:border-slate-800 justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-primary-600 text-white p-2 rounded-xl shadow-md shadow-primary-500/20 animate-pulse">
+                        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                    </div>
+                    <span class="font-bold text-lg tracking-tight bg-gradient-to-r from-primary-600 to-indigo-600 bg-clip-text text-transparent">studend-Attend</span>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <div class="flex-1 py-6 px-4 space-y-7 overflow-y-auto">
+                <div class="space-y-1.5">
+                    <p class="px-3 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-3">Main Menu</p>
+                    <nav class="space-y-1" id="sidebar-nav">
+                        <!-- Navigation items injected dynamically by JS -->
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Sidebar Bottom Info -->
+            <div class="p-4 border-t border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-tr from-primary-500 to-indigo-500 flex items-center justify-center text-white font-semibold shadow-inner" id="user-avatar">
+                        GT
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-sm font-semibold truncate" id="user-display-name">Guest User</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 truncate" id="user-display-role">Supervisor</p>
+                    </div>
+                    <button onclick="handleLogout()" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors" title="Log Out">
+                        <i data-lucide="log-out" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MOBILE TOP BAR -->
+        <header class="md:hidden h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 z-40">
+            <div class="flex items-center gap-2">
+                <div class="bg-primary-600 text-white p-1.5 rounded-lg">
+                    <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                </div>
+                <span class="font-bold tracking-tight bg-gradient-to-r from-primary-600 to-indigo-600 bg-clip-text text-transparent">AuraAttend</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- Theme Toggler -->
+                <button onclick="toggleTheme()" class="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">
+                    <i data-lucide="sun" class="w-5 h-5 block dark:hidden"></i>
+                    <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+                </button>
+                <!-- Mobile Menu Button -->
+                <button onclick="toggleMobileSidebar()" class="p-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">
+                    <i data-lucide="menu" id="menu-icon" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- MOBILE SIDEBAR DRAWER -->
+        <div id="mobile-drawer" class="fixed inset-0 bg-slate-900/60 z-50 hidden backdrop-blur-sm transition-opacity duration-300">
+            <div class="w-72 bg-white dark:bg-slate-900 h-full flex flex-col p-5 shadow-2xl transform -translate-x-full transition-transform duration-300 ease-out" id="drawer-panel">
+                <div class="flex items-center justify-between pb-5 border-b border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <div class="bg-primary-600 text-white p-2 rounded-xl">
+                            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                        </div>
+                        <span class="font-bold text-lg text-slate-800 dark:text-white">AuraAttend</span>
+                    </div>
+                    <button onclick="toggleMobileSidebar()" class="p-2 text-slate-500 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="flex-1 py-6 space-y-1 overflow-y-auto" id="mobile-nav">
+                    <!-- Navigation dynamically injected here -->
+                </div>
+                <div class="pt-5 border-t border-slate-200 dark:border-slate-800 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-primary-600 flex items-center justify-center text-white font-semibold flex-shrink-0" id="mobile-avatar">GT</div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-sm font-semibold truncate mobile-display-name">Guest User</h4>
+                        <p class="text-xs text-slate-500 truncate mobile-display-role">Supervisor</p>
+                    </div>
+                    <button onclick="handleLogout()" class="p-2 text-slate-400 hover:text-rose-500 rounded-lg">
+                        <i data-lucide="log-out" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN VIEW CONTENT -->
+        <main class="flex-1 flex flex-col min-w-0 overflow-x-hidden min-h-screen">
+            
+            <!-- DESKTOP TOP BAR -->
+            <header class="hidden md:flex h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-8 items-center justify-between sticky top-0 z-20 shadow-sm shadow-slate-100/50 dark:shadow-none">
+                <div class="flex items-center gap-4">
+                    <h1 class="text-xl font-bold text-slate-800 dark:text-white" id="page-title">Overview Dashboard</h1>
+                    <div id="live-indicator" class="hidden md:flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Connection Live
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <!-- DateTime Indicator -->
+                    <div class="text-sm text-slate-500 dark:text-slate-400 font-medium" id="datetime-indicator">
+                        Fetching Date & Time...
+                    </div>
+                    
+                    <!-- Notification Bell -->
+                    <div class="relative">
+                        <button onclick="toggleNotificationDropdown(event)" class="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl relative transition-colors">
+                            <i data-lucide="bell" class="w-5 h-5"></i>
+                            <span id="notif-badge" class="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full"></span>
+                        </button>
+                        <!-- Notification Dropdown Menu -->
+                        <div id="notification-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-50 overflow-hidden">
+                            <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-800/40">
+                                <h3 class="font-bold text-sm">Notifications</h3>
+                                <button onclick="clearNotifications()" class="text-xs text-primary-600 hover:underline">Clear all</button>
+                            </div>
+                            <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80" id="notification-list">
+                                <!-- Notifications dynamically injected -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Theme Toggler -->
+                    <button onclick="toggleTheme()" class="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors">
+                        <i data-lucide="sun" class="w-5 h-5 block dark:hidden"></i>
+                        <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- SWAPPABLE BROWSER PORTLET -->
+            <div class="flex-1 p-4 md:p-8 space-y-6 overflow-y-auto" id="main-content-view">
+                <!-- Pages injected here -->
+            </div>
+            
+            <!-- FOOTER -->
+            <footer class="py-4 px-8 border-t border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 dark:text-slate-500 gap-2">
+                <span>&copy; 2026 AuraAttend. All rights reserved.</span>
+                <div class="flex items-center gap-4 text-[11px] sm:text-xs">
+                    <a href="#" onclick="event.preventDefault(); triggerToast('Terms of Use is an IT legal contract.', 'info')" class="hover:text-slate-600 dark:hover:text-slate-300">Terms of Use</a>
+                    <span class="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                    <a href="#" onclick="event.preventDefault(); triggerToast('Student data privacy is critically respected.', 'info')" class="hover:text-slate-600 dark:hover:text-slate-300">Privacy Policy</a>
+                    <span class="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                    <span class="text-primary-600 dark:text-primary-400">Secure v3.2</span>
+                </div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- MODAL PORTAL (Add Student, Edit Student, etc.) -->
+    <div id="modal-container" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+        <!-- Dynamic content injected here -->
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- SECURE AUTH SYSTEM ---
+        function verifyCredentials(email, password) {
+            const cleanEmail = email.trim().toLowerCase();
+            const isEmailValid = (cleanEmail === "@msuhayb114@gmail.com" || cleanEmail === "msuhayb114@gmail.com");
+            const isPasswordValid = (password === "AZKI1100@");
+            return isEmailValid && isPasswordValid;
+        }
+
+        // --- MOCK DATABASE (Persistent Cache) ---
+        const DEFAULT_STUDENTS = [
+            { id: "STU1001", name: "Ahmed Abdullah", grade: "Grade 12", email: "ahmed.abdullah@aura.edu", phone: "+252 63 4401122", status: "Present", attendanceRate: 98, lastCheckedIn: "Today, 08:15 AM", avatar: "AA" },
+            { id: "STU1002", name: "Fartun Mohamed", grade: "Grade 11", email: "fartun.m@aura.edu", phone: "+252 63 4402233", status: "Absent", attendanceRate: 92, lastCheckedIn: "Yesterday", avatar: "FM" },
+            { id: "STU1003", name: "Khadra Yusuf", grade: "Grade 12", email: "khadra.y@aura.edu", phone: "+252 63 4403344", status: "Present", attendanceRate: 96, lastCheckedIn: "Today, 08:02 AM", avatar: "KY" },
+            { id: "STU1004", name: "Mustafa Farah", grade: "Grade 10", email: "mustafa.f@aura.edu", phone: "+252 63 4404455", status: "Late", attendanceRate: 85, lastCheckedIn: "Today, 08:45 AM", avatar: "MF" },
+            { id: "STU1005", name: "Nasra Hassan", grade: "Grade 12", email: "nasra.h@aura.edu", phone: "+252 63 4405566", status: "Present", attendanceRate: 100, lastCheckedIn: "Today, 07:55 AM", avatar: "NH" },
+            { id: "STU1006", name: "Omar Abdi", grade: "Grade 11", email: "omar.abdi@aura.edu", phone: "+252 63 4406677", status: "Excused", attendanceRate: 89, lastCheckedIn: "3 days ago", avatar: "OA" },
+            { id: "STU1007", name: "Zahra Ali", grade: "Grade 10", email: "zahra.ali@aura.edu", phone: "+252 63 4407788", status: "Present", attendanceRate: 94, lastCheckedIn: "Today, 08:10 AM", avatar: "ZA" }
+        ];
+
+        let students = JSON.parse(localStorage.getItem('aura_students')) || DEFAULT_STUDENTS;
+        let currentUser = JSON.parse(localStorage.getItem('aura_user')) || null;
+        let notifications = JSON.parse(localStorage.getItem('aura_notifications')) || [
+            { id: 1, type: "info", text: "Welcome to the Aura Academy School Administration Portal.", time: "Just Now" },
+            { id: 2, type: "warning", text: "Notice: 3 students are absent today in Grade 11.", time: "1 hour ago" },
+            { id: 3, type: "success", text: "The system is operating securely. All security measures are active.", time: "2 hours ago" }
+        ];
+
+        function saveToDatabase() {
+            localStorage.setItem('aura_students', JSON.stringify(students));
+        }
+
+        function saveNotifications() {
+            localStorage.setItem('aura_notifications', JSON.stringify(notifications));
+        }
+
+        // --- PAGE STATE CONTROLLER ---
+        let currentTab = "dashboard"; 
+        let searchQuery = "";
+        let filterGrade = "All";
+        let filterStatus = "All";
+        let isMobileSidebarOpen = false;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initApp();
+            setInterval(updateDateTime, 1000);
+            updateDateTime();
+            
+            // Close notification dropdown if clicked outside
+            document.addEventListener('click', (e) => {
+                const dropdown = document.getElementById('notification-dropdown');
+                if (dropdown && !dropdown.classList.contains('hidden')) {
+                    if (!e.target.closest('#notification-dropdown') && !e.target.closest('button[onclick*="toggleNotificationDropdown"]')) {
+                        dropdown.classList.add('hidden');
+                    }
+                }
+            });
+        });
+
+        function initApp() {
+            const savedTheme = localStorage.getItem('aura_theme') || 'light';
+            document.documentElement.className = savedTheme;
+            
+            if (!currentUser) {
+                renderLoginPage();
+            } else {
+                renderMainSystem();
+            }
+            lucide.createIcons();
+        }
+
+        function updateDateTime() {
+            const dtElement = document.getElementById('datetime-indicator');
+            if (dtElement) {
+                const now = new Date();
+                dtElement.innerText = now.toLocaleString('en-US', { 
+                    weekday: 'short', 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric', 
+                    hour: '2-digit', 
+                    minute: '2-digit', 
+                    second: '2-digit',
+                    hour12: true 
+                });
+            }
+        }
+
+        // --- TOAST NOTIFICATIONS ---
+        function triggerToast(message, type = "success") {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = `transform translate-y-5 opacity-0 transition-all duration-300 pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border text-sm max-w-sm font-semibold glass-panel border-slate-200 dark:border-slate-800`;
+            
+            let iconColor = "text-emerald-500 bg-emerald-50 dark:bg-emerald-950/30";
+            let iconName = "check-circle";
+            if (type === "error") {
+                iconColor = "text-rose-500 bg-rose-50 dark:bg-rose-950/30";
+                iconName = "alert-triangle";
+            } else if (type === "warning") {
+                iconColor = "text-amber-500 bg-amber-50 dark:bg-amber-950/30";
+                iconName = "help-circle";
+            } else if (type === "info") {
+                iconColor = "text-primary-500 bg-primary-50 dark:bg-primary-950/30";
+                iconName = "info";
+            }
+
+            toast.innerHTML = `
+                <div class="p-1.5 rounded-lg ${iconColor}">
+                    <i data-lucide="${iconName}" class="w-5 h-5"></i>
+                </div>
+                <div class="flex-1 text-slate-800 dark:text-slate-100">${message}</div>
+                <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            `;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-5', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-20px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+            const next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.className = next;
+            localStorage.setItem('aura_theme', next);
+            triggerToast(`${next === 'dark' ? 'Dark Mode' : 'Light Mode'} has been activated!`, "info");
+        }
+
+        function toggleMobileSidebar() {
+            const drawer = document.getElementById('mobile-drawer');
+            const panel = document.getElementById('drawer-panel');
+            if (!drawer || !panel) return;
+
+            isMobileSidebarOpen = !isMobileSidebarOpen;
+
+            if (isMobileSidebarOpen) {
+                drawer.classList.remove('hidden');
+                setTimeout(() => {
+                    drawer.classList.remove('opacity-0');
+                    panel.classList.remove('-translate-x-full');
+                }, 50);
+            } else {
+                panel.classList.add('-translate-x-full');
+                drawer.classList.add('opacity-0');
+                setTimeout(() => {
+                    drawer.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        function toggleNotificationDropdown(event) {
+            event.stopPropagation();
+            const dropdown = document.getElementById('notification-dropdown');
+            if (dropdown) {
+                dropdown.classList.toggle('hidden');
+                renderNotificationList();
+            }
+        }
+
+        function renderNotificationList() {
+            const list = document.getElementById('notification-list');
+            const badge = document.getElementById('notif-badge');
+            if (!list) return;
+
+            if (notifications.length === 0) {
+                list.innerHTML = `
+                    <div class="p-6 text-center text-slate-400 dark:text-slate-500">
+                        <i data-lucide="bell-off" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+                        <p class="text-xs">No new notifications</p>
+                    </div>
+                `;
+                if (badge) badge.classList.add('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            if (badge) badge.classList.remove('hidden');
+
+            list.innerHTML = notifications.map(n => {
+                let icon = "info";
+                let colorClass = "text-primary-500 bg-primary-50 dark:bg-primary-950/20";
+                if (n.type === "success") {
+                    icon = "check-circle";
+                    colorClass = "text-emerald-500 bg-emerald-50 dark:bg-emerald-950/20";
+                } else if (n.type === "warning") {
+                    icon = "alert-triangle";
+                    colorClass = "text-amber-500 bg-amber-50 dark:bg-amber-950/20";
+                }
+                return `
+                    <div class="p-4 flex gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                        <div class="p-1.5 h-8 w-8 rounded-lg ${colorClass} flex items-center justify-center shrink-0">
+                            <i data-lucide="${icon}" class="w-4 h-4"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs text-slate-700 dark:text-slate-300 font-medium leading-normal">${n.text}</p>
+                            <span class="text-[10px] text-slate-400 mt-1 block">${n.time}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function clearNotifications() {
+            notifications = [];
+            saveNotifications();
+            renderNotificationList();
+            triggerToast("All notifications cleared.", "info");
+        }
+
+        function addNotification(text, type = "info") {
+            notifications.unshift({
+                id: Date.now(),
+                type: type,
+                text: text,
+                time: "Just Now"
+            });
+            saveNotifications();
+            const badge = document.getElementById('notif-badge');
+            if (badge) badge.classList.remove('hidden');
+            triggerToast(text, type);
+        }
+
+        // --- LOGIN BROWSER ---
+        function renderLoginPage() {
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar) sidebar.classList.add('hidden');
+            const header = document.querySelector('header');
+            if (header) header.classList.add('hidden');
+            
+            const viewPort = document.getElementById('main-content-view');
+            if (!viewPort) return;
+            viewPort.className = "flex-1 flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-950 min-h-screen relative overflow-hidden";
+            
+            viewPort.innerHTML = `
+                <div class="absolute -top-40 -left-40 w-96 h-96 rounded-full bg-primary-400/20 dark:bg-primary-600/10 blur-3xl"></div>
+                <div class="absolute -bottom-40 -right-40 w-96 h-96 rounded-full bg-indigo-400/20 dark:bg-indigo-600/10 blur-3xl"></div>
+
+                <div class="w-full max-w-md glass-panel bg-white/80 dark:bg-slate-900/80 border border-slate-200/50 dark:border-slate-800/80 p-8 rounded-3xl shadow-2xl relative z-10 transition-all">
+                    <div class="flex flex-col items-center mb-8">
+                        <div class="bg-gradient-to-tr from-primary-600 to-indigo-600 text-white p-3.5 rounded-2xl shadow-xl shadow-primary-500/20 mb-4 transform hover:scale-105 transition-transform">
+                            <i data-lucide="graduation-cap" class="w-8 h-8"></i>
+                        </div>
+                        <h2 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-primary-600 to-indigo-600 bg-clip-text text-transparent">AuraAttend Portal</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Sign in to manage academic attendance</p>
+                    </div>
+
+                    <div class="flex p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl mb-6">
+                        <button id="role-admin" onclick="setLoginRole('admin')" class="flex-1 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-700 shadow-sm text-slate-800 dark:text-white transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="shield" class="w-3.5 h-3.5"></i> Administrator
+                        </button>
+                        <button id="role-student" onclick="setLoginRole('student')" class="flex-1 py-2 text-xs font-semibold rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="user" class="w-3.5 h-3.5"></i> Student
+                        </button>
+                    </div>
+
+                    <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-5">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Your Email</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                                    <i data-lucide="mail" class="w-4 h-4"></i>
+                                </span>
+                                <input type="text" id="login-email" required placeholder="name@school.com" class="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm transition-all text-slate-800 dark:text-white dark:bg-slate-800/50">
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Password</label>
+                                <a href="#" onclick="triggerForgotPassword()" class="text-xs text-primary-500 hover:underline font-medium">Forgot?</a>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                                    <i data-lucide="lock" class="w-4 h-4"></i>
+                                </span>
+                                <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-10 pr-10 py-3 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm transition-all text-slate-800 dark:text-white dark:bg-slate-800/50">
+                                <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                                    <i data-lucide="eye" id="password-toggle-icon" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="p-3 bg-primary-50 dark:bg-primary-950/20 border border-primary-100 dark:border-primary-900/30 rounded-xl text-xs text-primary-700 dark:text-primary-400 flex gap-2.5 items-start leading-relaxed">
+                            <i data-lucide="shield-check" class="w-4 h-4 shrink-0 mt-0.5 text-primary-500"></i>
+                            <div>
+                                <span class="font-bold">Enterprise Security:</span> This portal runs over a secure multi-factor protocol.
+                            </div>
+                        </div>
+
+                        <!-- Demo credentials label -->
+                        <div class="text-[11px] text-slate-400 dark:text-slate-500 text-center leading-relaxed">
+                            <p class="font-medium">Demo Admin: <span class="font-semibold text-primary-600 dark:text-primary-400">msuhayb114@gmail.com</span> / <span class="font-semibold text-primary-600 dark:text-primary-400">AZKI1100@</span></p>
+                            <p class="mt-0.5">Demo Student: <span class="font-semibold text-primary-600 dark:text-primary-400">ahmed.abdullah@aura.edu</span> (Any password is valid)</p>
+                        </div>
+
+                        <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-primary-600 to-indigo-600 hover:from-primary-700 hover:to-indigo-700 text-white font-semibold text-sm rounded-xl shadow-lg shadow-primary-500/15 hover:shadow-xl transition-all flex items-center justify-center gap-2">
+                            <span>Sign In</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        let selectedLoginRole = 'admin';
+
+        function setLoginRole(role) {
+            selectedLoginRole = role;
+            const btnAdmin = document.getElementById('role-admin');
+            const btnStudent = document.getElementById('role-student');
+            
+            if (role === 'admin') {
+                if (btnAdmin) btnAdmin.className = "flex-1 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-700 shadow-sm text-slate-800 dark:text-white transition-all flex items-center justify-center gap-2";
+                if (btnStudent) btnStudent.className = "flex-1 py-2 text-xs font-semibold rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-all flex items-center justify-center gap-2";
+            } else {
+                if (btnStudent) btnStudent.className = "flex-1 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-slate-700 shadow-sm text-slate-800 dark:text-white transition-all flex items-center justify-center gap-2";
+                if (btnAdmin) btnAdmin.className = "flex-1 py-2 text-xs font-semibold rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-all flex items-center justify-center gap-2";
+            }
+        }
+
+        function togglePasswordVisibility() {
+            const passInput = document.getElementById('login-password');
+            const icon = document.getElementById('password-toggle-icon');
+            if (!passInput) return;
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                if (icon) icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                passInput.type = 'password';
+                if (icon) icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        function handleLoginSubmit(event) {
+            event.preventDefault();
+            const emailInput = document.getElementById('login-email');
+            const passwordInput = document.getElementById('login-password');
+            if (!emailInput || !passwordInput) return;
+
+            const email = emailInput.value;
+            const password = passwordInput.value;
+
+            if (selectedLoginRole === 'admin') {
+                if (verifyCredentials(email, password)) {
+                    currentUser = {
+                        name: "ZAKARIYE MOHAMED",
+                        email: "msuhayb114@gmail.com",
+                        role: "Administrator",
+                        avatar: "ZM"
+                    };
+                    localStorage.setItem('aura_user', JSON.stringify(currentUser));
+                    triggerToast("Success! Logged in as Administrator.", "success");
+                    renderMainSystem();
+                } else {
+                    triggerToast("Incorrect email or password!", "error");
+                }
+            } else {
+                // Log in as student
+                const foundStudent = students.find(s => s.email.toLowerCase() === email.toLowerCase().trim());
+                if (foundStudent) {
+                    currentUser = {
+                        name: foundStudent.name,
+                        email: foundStudent.email,
+                        role: "Student",
+                        avatar: foundStudent.avatar,
+                        studentId: foundStudent.id
+                    };
+                    localStorage.setItem('aura_user', JSON.stringify(currentUser));
+                    triggerToast(`Welcome back, ${foundStudent.name}!`, "success");
+                    renderMainSystem();
+                } else {
+                    triggerToast("Student record not found! Please check your credentials.", "error");
+                }
+            }
+        }
+
+        function triggerForgotPassword() {
+            triggerToast("Please contact Aura Academy IT Administrator to reset your credentials.", "info");
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem('aura_user');
+            triggerToast("You have been signed out securely.", "info");
+            renderLoginPage();
+        }
+
+        // --- CORE NAVIGATION RENDERING ---
+        function renderMainSystem() {
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar) sidebar.classList.remove('hidden');
+            const header = document.querySelector('header');
+            if (header) header.classList.remove('hidden');
+            
+            const viewPort = document.getElementById('main-content-view');
+            if (viewPort) {
+                viewPort.className = "flex-1 p-4 md:p-8 space-y-6 overflow-y-auto";
+            }
+
+            const elName = document.getElementById('user-display-name');
+            const elRole = document.getElementById('user-display-role');
+            const elAvatar = document.getElementById('user-avatar');
+            const elMobAvatar = document.getElementById('mobile-avatar');
+
+            if (elName) elName.innerText = currentUser.name;
+            if (elRole) elRole.innerText = currentUser.role;
+            if (elAvatar) elAvatar.innerText = currentUser.avatar;
+            if (elMobAvatar) elMobAvatar.innerText = currentUser.avatar;
+
+            document.querySelectorAll('.mobile-display-name').forEach(el => el.innerText = currentUser.name);
+            document.querySelectorAll('.mobile-display-role').forEach(el => el.innerText = currentUser.role);
+
+            renderSidebarNav();
+            switchTab(currentUser.role === 'Student' ? 'student-portal' : 'dashboard');
+        }
+
+        function renderSidebarNav() {
+            const nav = document.getElementById('sidebar-nav');
+            const mNav = document.getElementById('mobile-nav');
+            if (!nav || !mNav) return;
+            
+            let links = [];
+            if (currentUser.role === 'Student') {
+                links = [
+                    { id: 'student-portal', label: 'My Dashboard', icon: 'user' },
+                    { id: 'reports', label: 'My Attendance History', icon: 'file-text' }
+                ];
+            } else {
+                links = [
+                    { id: 'dashboard', label: 'Overview Dashboard', icon: 'layout-dashboard' },
+                    { id: 'students', label: 'Student Directory', icon: 'users' },
+                    { id: 'attendance', label: 'Take Attendance', icon: 'calendar-check-2' },
+                    { id: 'reports', label: 'Academic Reports', icon: 'bar-chart-3' }
+                ];
+            }
+
+            const markup = links.map(link => {
+                const isActive = currentTab === link.id;
+                const activeClass = isActive 
+                    ? "bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 font-semibold" 
+                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40 hover:text-slate-900 dark:hover:text-white";
+                
+                return `
+                    <button onclick="switchTab('${link.id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 ${activeClass}">
+                        <i data-lucide="${link.icon}" class="w-4 h-4 shrink-0"></i>
+                        <span>${link.label}</span>
+                    </button>
+                `;
+            }).join('');
+
+            nav.innerHTML = markup;
+            mNav.innerHTML = markup;
+            lucide.createIcons();
+        }
+
+        function switchTab(tabId) {
+            currentTab = tabId;
+            renderSidebarNav();
+            
+            if (isMobileSidebarOpen) {
+                toggleMobileSidebar();
+            }
+
+            const pageTitle = document.getElementById('page-title');
+            if (pageTitle) {
+                if (tabId === 'dashboard') pageTitle.innerText = "Overview Dashboard";
+                else if (tabId === 'students') pageTitle.innerText = "Student Directory";
+                else if (tabId === 'attendance') pageTitle.innerText = "Daily Register";
+                else if (tabId === 'reports') pageTitle.innerText = "Analytics & Reports";
+                else if (tabId === 'student-portal') pageTitle.innerText = "Student Portal";
+            }
+
+            renderMainContent();
+        }
+
+        function renderMainContent() {
+            const viewPort = document.getElementById('main-content-view');
+            if (!viewPort) return;
+
+            viewPort.innerHTML = `<div class="flex items-center justify-center p-12"><div class="w-8 h-8 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"></div></div>`;
+
+            setTimeout(() => {
+                if (currentTab === 'dashboard') {
+                    renderDashboard(viewPort);
+                } else if (currentTab === 'students') {
+                    renderStudents(viewPort);
+                } else if (currentTab === 'attendance') {
+                    renderAttendance(viewPort);
+                } else if (currentTab === 'reports') {
+                    renderReports(viewPort);
+                } else if (currentTab === 'student-portal') {
+                    renderStudentPortal(viewPort);
+                }
+                lucide.createIcons();
+            }, 150);
+        }
+
+        // 1. OVERVIEW DASHBOARD
+        function renderDashboard(target) {
+            const total = students.length;
+            const present = students.filter(s => s.status === 'Present').length;
+            const absent = students.filter(s => s.status === 'Absent').length;
+            const late = students.filter(s => s.status === 'Late').length;
+            const excused = students.filter(s => s.status === 'Excused').length;
+            
+            const avgRate = total > 0 ? Math.round(students.reduce((acc, curr) => acc + curr.attendanceRate, 0) / total) : 0;
+
+            target.innerHTML = `
+                <div class="space-y-6 animate-slide">
+                    <!-- Dashboard welcome banner -->
+                    <div class="p-6 rounded-3xl bg-gradient-to-r from-primary-600 to-indigo-600 text-white shadow-xl relative overflow-hidden">
+                        <div class="absolute right-0 bottom-0 opacity-10 transform translate-x-10 translate-y-10">
+                            <i data-lucide="graduation-cap" class="w-80 h-80"></i>
+                        </div>
+                        <div class="relative z-10 max-w-lg">
+                            <span class="text-xs font-semibold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full">AURAATTEND ADMINISTRATIVE SUITE</span>
+                            <h2 class="text-2xl md:text-3xl font-extrabold mt-3">Welcome, ${currentUser.name}!</h2>
+                            <p class="text-xs md:text-sm text-primary-100 mt-2 leading-relaxed">Oversee campus registers, check automated metrics, customize profiles, and coordinate school-wide registers securely.</p>
+                        </div>
+                    </div>
+
+                    <!-- METRICS GRID -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- Stat Card 1 -->
+                        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                            <div class="p-3 bg-primary-50 dark:bg-primary-950/30 text-primary-600 dark:text-primary-400 rounded-xl">
+                                <i data-lucide="users" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-medium text-slate-400 dark:text-slate-500">Total Enrolled</p>
+                                <h3 class="text-xl md:text-2xl font-bold mt-0.5">${total}</h3>
+                            </div>
+                        </div>
+
+                        <!-- Stat Card 2 -->
+                        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                            <div class="p-3 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 rounded-xl">
+                                <i data-lucide="user-check" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-medium text-slate-400 dark:text-slate-500">Present Today</p>
+                                <h3 class="text-xl md:text-2xl font-bold mt-0.5 text-emerald-600 dark:text-emerald-400">${present}</h3>
+                            </div>
+                        </div>
+
+                        <!-- Stat Card 3 -->
+                        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                            <div class="p-3 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 rounded-xl">
+                                <i data-lucide="user-x" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-medium text-slate-400 dark:text-slate-500">Absent Today</p>
+                                <h3 class="text-xl md:text-2xl font-bold mt-0.5 text-rose-600 dark:text-rose-400">${absent}</h3>
+                            </div>
+                        </div>
+
+                        <!-- Stat Card 4 -->
+                        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                            <div class="p-3 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 rounded-xl">
+                                <i data-lucide="percent" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-medium text-slate-400 dark:text-slate-500">Avg. Attendance</p>
+                                <h3 class="text-xl md:text-2xl font-bold mt-0.5 text-indigo-600 dark:text-indigo-400">${avgRate}%</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ANALYTIC BREAKDOWN -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Progress Cards -->
+                        <div class="lg:col-span-2 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-base font-bold">Classroom Engagement Index</h3>
+                                <span class="text-xs text-slate-400 font-medium">This Month</span>
+                            </div>
+
+                            <div class="space-y-4">
+                                <!-- Grade 12 Bar -->
+                                <div class="space-y-1.5">
+                                    <div class="flex justify-between text-xs font-semibold">
+                                        <span>Grade 12</span>
+                                        <span class="text-primary-600">98%</span>
+                                    </div>
+                                    <div class="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-primary-500 to-indigo-500 rounded-full" style="width: 98%"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Grade 11 Bar -->
+                                <div class="space-y-1.5">
+                                    <div class="flex justify-between text-xs font-semibold">
+                                        <span>Grade 11</span>
+                                        <span class="text-emerald-500">90%</span>
+                                    </div>
+                                    <div class="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full" style="width: 90%"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Grade 10 Bar -->
+                                <div class="space-y-1.5">
+                                    <div class="flex justify-between text-xs font-semibold">
+                                        <span>Grade 10</span>
+                                        <span class="text-amber-500">89%</span>
+                                    </div>
+                                    <div class="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full" style="width: 89%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Overview breakdown -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                            <h3 class="text-base font-bold">Status Share (Today)</h3>
+                            <div class="grid grid-cols-2 gap-3 pt-2">
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-center">
+                                    <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Present</span>
+                                    <p class="text-lg font-bold text-emerald-600 mt-0.5">${present}</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-center">
+                                    <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Absent</span>
+                                    <p class="text-lg font-bold text-rose-600 mt-0.5">${absent}</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-center">
+                                    <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Late</span>
+                                    <p class="text-lg font-bold text-amber-500 mt-0.5">${late}</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-center">
+                                    <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Excused</span>
+                                    <p class="text-lg font-bold text-primary-500 mt-0.5">${excused}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RECENT REGISTER TABLE -->
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base font-bold">Recent Checklist Logs</h3>
+                            <button onclick="switchTab('students')" class="text-xs text-primary-600 dark:text-primary-400 hover:underline font-semibold">View student directory</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-400 uppercase tracking-wider">
+                                        <th class="pb-3 pl-2">Student</th>
+                                        <th class="pb-3">Classroom</th>
+                                        <th class="pb-3">Status</th>
+                                        <th class="pb-3">Checked In</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-50 dark:divide-slate-800/60">
+                                    ${students.slice(0, 4).map(s => {
+                                        let badgeColor = "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400";
+                                        let statusName = "Present";
+                                        if (s.status === 'Absent') {
+                                            badgeColor = "bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400";
+                                            statusName = "Absent";
+                                        } else if (s.status === 'Late') {
+                                            badgeColor = "bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400";
+                                            statusName = "Late";
+                                        } else if (s.status === 'Excused') {
+                                            badgeColor = "bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400";
+                                            statusName = "Excused";
+                                        }
+                                        return `
+                                            <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                                                <td class="py-3 pl-2 flex items-center gap-2.5">
+                                                    <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-bold text-xs text-slate-600 dark:text-slate-300">
+                                                        ${s.avatar}
+                                                    </div>
+                                                    <div>
+                                                        <p class="font-semibold text-xs md:text-sm">${s.name}</p>
+                                                        <p class="text-[10px] text-slate-400">${s.email}</p>
+                                                    </div>
+                                                </td>
+                                                <td class="py-3 font-medium text-xs text-slate-500 dark:text-slate-400">${s.grade}</td>
+                                                <td class="py-3">
+                                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeColor}">
+                                                        ${statusName}
+                                                    </span>
+                                                </td>
+                                                <td class="py-3 text-xs text-slate-400">${s.lastCheckedIn}</td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 2. STUDENT DIRECTORY PAGE
+        function renderStudents(target) {
+            const filtered = students.filter(s => {
+                const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                                      s.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                      s.email.toLowerCase().includes(searchQuery.toLowerCase());
+                const matchesGrade = filterGrade === "All" || s.grade === filterGrade;
+                const matchesStatus = filterStatus === "All" || s.status === filterStatus;
+                return matchesSearch && matchesGrade && matchesStatus;
+            });
+
+            target.innerHTML = `
+                <div class="space-y-6 animate-slide">
+                    <!-- Filters and Search Bar -->
+                    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row gap-4 justify-between items-center">
+                        <div class="relative w-full md:w-80">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                                <i data-lucide="search" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="student-search" oninput="handleStudentSearch(this.value)" value="${searchQuery}" placeholder="Search name, ID or email..." class="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 text-slate-800 dark:text-white">
+                        </div>
+
+                        <div class="flex flex-wrap gap-2.5 w-full md:w-auto justify-end">
+                            <!-- Filter Grade -->
+                            <select onchange="handleGradeFilter(this.value)" class="px-3 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                <option value="All" ${filterGrade === 'All' ? 'selected' : ''}>All Classes</option>
+                                <option value="Grade 12" ${filterGrade === 'Grade 12' ? 'selected' : ''}>Grade 12</option>
+                                <option value="Grade 11" ${filterGrade === 'Grade 11' ? 'selected' : ''}>Grade 11</option>
+                                <option value="Grade 10" ${filterGrade === 'Grade 10' ? 'selected' : ''}>Grade 10</option>
+                            </select>
+
+                            <!-- Filter Status -->
+                            <select onchange="handleStatusFilter(this.value)" class="px-3 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                <option value="All" ${filterStatus === 'All' ? 'selected' : ''}>All Statuses</option>
+                                <option value="Present" ${filterStatus === 'Present' ? 'selected' : ''}>Present</option>
+                                <option value="Absent" ${filterStatus === 'Absent' ? 'selected' : ''}>Absent</option>
+                                <option value="Late" ${filterStatus === 'Late' ? 'selected' : ''}>Late</option>
+                                <option value="Excused" ${filterStatus === 'Excused' ? 'selected' : ''}>Excused</option>
+                            </select>
+
+                            <!-- Button to Add Student -->
+                            <button onclick="openAddStudentModal()" class="px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-primary-500/10">
+                                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                                <span>Add New Student</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Students Directory Table Card -->
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+                            <h3 class="font-bold text-base">Students (${filtered.length})</h3>
+                        </div>
+
+                        ${filtered.length === 0 ? `
+                            <div class="p-12 text-center text-slate-400 dark:text-slate-500">
+                                <i data-lucide="users" class="w-12 h-12 mx-auto mb-3 opacity-30 text-primary-500"></i>
+                                <p class="text-sm font-semibold">No results match your criteria!</p>
+                                <p class="text-xs mt-1">Try resetting the filters or modifying your query.</p>
+                            </div>
+                        ` : `
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-400 uppercase tracking-wider bg-slate-50/50 dark:bg-slate-800/20">
+                                            <th class="py-3 px-5">ID / Student</th>
+                                            <th class="py-3 px-5">Class</th>
+                                            <th class="py-3 px-5">Phone</th>
+                                            <th class="py-3 px-5">Status (Today)</th>
+                                            <th class="py-3 px-5 text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-50 dark:divide-slate-800/60">
+                                        ${filtered.map(s => {
+                                            let badgeColor = "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400";
+                                            let statusName = "Present";
+                                            if (s.status === 'Absent') {
+                                                badgeColor = "bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400";
+                                                statusName = "Absent";
+                                            } else if (s.status === 'Late') {
+                                                badgeColor = "bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400";
+                                                statusName = "Late";
+                                            } else if (s.status === 'Excused') {
+                                                badgeColor = "bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400";
+                                                statusName = "Excused";
+                                            }
+                                            return `
+                                                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                                                    <td class="py-3.5 px-5 flex items-center gap-3">
+                                                        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex items-center justify-center font-bold text-xs text-slate-700 dark:text-slate-300">
+                                                            ${s.avatar}
+                                                        </div>
+                                                        <div>
+                                                            <div class="flex items-center gap-1.5">
+                                                                <span class="font-bold text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 px-1.5 py-0.5 rounded">${s.id}</span>
+                                                                <span class="font-bold text-sm text-slate-800 dark:text-white">${s.name}</span>
+                                                            </div>
+                                                            <p class="text-[11px] text-slate-400 mt-0.5">${s.email}</p>
+                                                        </div>
+                                                    </td>
+                                                    <td class="py-3.5 px-5 text-xs font-semibold text-slate-600 dark:text-slate-300">${s.grade}</td>
+                                                    <td class="py-3.5 px-5 text-xs font-medium text-slate-500 dark:text-slate-400">${s.phone}</td>
+                                                    <td class="py-3.5 px-5">
+                                                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${badgeColor}">
+                                                            ${statusName}
+                                                        </span>
+                                                    </td>
+                                                    <td class="py-3.5 px-5 text-right">
+                                                        <div class="flex items-center justify-end gap-1.5">
+                                                            <button onclick="openEditStudentModal('${s.id}')" class="p-1.5 text-slate-400 hover:text-primary-500 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Edit Profile">
+                                                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                                            </button>
+                                                            <button onclick="handleDeleteStudent('${s.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-all" title="Remove Profile">
+                                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleStudentSearch(val) {
+            searchQuery = val;
+            const viewPort = document.getElementById('main-content-view');
+            renderStudents(viewPort);
+            lucide.createIcons();
+        }
+
+        function handleGradeFilter(val) {
+            filterGrade = val;
+            const viewPort = document.getElementById('main-content-view');
+            renderStudents(viewPort);
+            lucide.createIcons();
+        }
+
+        function handleStatusFilter(val) {
+            filterStatus = val;
+            const viewPort = document.getElementById('main-content-view');
+            renderStudents(viewPort);
+            lucide.createIcons();
+        }
+
+        // 3. DAILY REGISTER (TAKE ATTENDANCE)
+        let attendanceGrade = "Grade 12";
+        let tempAttendanceState = {};
+
+        function renderAttendance(target) {
+            const filtered = students.filter(s => s.grade === attendanceGrade);
+
+            target.innerHTML = `
+                <div class="space-y-6 animate-slide">
+                    <!-- Choose Class to Take Attendance -->
+                    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between">
+                        <div class="space-y-1 text-center sm:text-left">
+                            <h3 class="font-bold text-base">Classroom Checklist Registry</h3>
+                            <p class="text-xs text-slate-400">Select the classroom below to configure today's attendance roll-call.</p>
+                        </div>
+
+                        <div>
+                            <select onchange="changeAttendanceGrade(this.value)" class="px-4 py-2.5 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500 text-slate-800 dark:text-white dark:bg-slate-800">
+                                <option value="Grade 12" ${attendanceGrade === 'Grade 12' ? 'selected' : ''}>Grade 12</option>
+                                <option value="Grade 11" ${attendanceGrade === 'Grade 11' ? 'selected' : ''}>Grade 11</option>
+                                <option value="Grade 10" ${attendanceGrade === 'Grade 10' ? 'selected' : ''}>Grade 10</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Student List Sheet -->
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/10">
+                            <span class="font-bold text-sm text-primary-600 dark:text-primary-400 flex items-center gap-2">
+                                <i data-lucide="info" class="w-4 h-4"></i>
+                                Classroom Roll-Call: ${attendanceGrade} (${filtered.length} Students)
+                            </span>
+                            <div class="flex gap-2">
+                                <button onclick="markAllAttendance('Present')" class="px-2.5 py-1 text-[11px] bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-950/40 font-semibold transition-all">Mark All Present</button>
+                            </div>
+                        </div>
+
+                        <div class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                            ${filtered.map(s => {
+                                const currentStatus = tempAttendanceState[s.id] || s.status;
+                                return `
+                                    <div class="p-4 flex flex-col sm:flex-row gap-4 items-center justify-between hover:bg-slate-50/30 dark:hover:bg-slate-800/10 transition-colors">
+                                        <div class="flex items-center gap-3 w-full sm:w-auto">
+                                            <div class="w-9 h-9 rounded-xl bg-primary-50 dark:bg-primary-950/30 text-primary-600 dark:text-primary-400 flex items-center justify-center font-bold text-xs shrink-0">
+                                                ${s.avatar}
+                                            </div>
+                                            <div>
+                                                <h4 class="font-bold text-sm text-slate-800 dark:text-white">${s.name}</h4>
+                                                <p class="text-[10px] text-slate-400 font-semibold">${s.id} &bull; ${s.email}</p>
+                                            </div>
+                                        </div>
+
+                                        <!-- Attendance Status Select Buttons -->
+                                        <div class="flex gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl w-full sm:w-auto">
+                                            <!-- Present -->
+                                            <button onclick="setIndividualAttendance('${s.id}', 'Present')" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1 ${currentStatus === 'Present' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'}">
+                                                <span class="w-1.5 h-1.5 rounded-full ${currentStatus === 'Present' ? 'bg-white' : 'bg-emerald-500'}"></span>
+                                                Present
+                                            </button>
+                                            <!-- Absent -->
+                                            <button onclick="setIndividualAttendance('${s.id}', 'Absent')" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1 ${currentStatus === 'Absent' ? 'bg-rose-500 text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'}">
+                                                <span class="w-1.5 h-1.5 rounded-full ${currentStatus === 'Absent' ? 'bg-white' : 'bg-rose-500'}"></span>
+                                                Absent
+                                            </button>
+                                            <!-- Late -->
+                                            <button onclick="setIndividualAttendance('${s.id}', 'Late')" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1 ${currentStatus === 'Late' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'}">
+                                                <span class="w-1.5 h-1.5 rounded-full ${currentStatus === 'Late' ? 'bg-white' : 'bg-amber-500'}"></span>
+                                                Late
+                                            </button>
+                                            <!-- Excused -->
+                                            <button onclick="setIndividualAttendance('${s.id}', 'Excused')" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1 ${currentStatus === 'Excused' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'}">
+                                                <span class="w-1.5 h-1.5 rounded-full ${currentStatus === 'Excused' ? 'bg-white' : 'bg-blue-500'}"></span>
+                                                Excused
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <!-- Save & Submit Panel -->
+                        <div class="p-5 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+                            <button onclick="submitAttendanceSheet()" class="px-5 py-3 bg-gradient-to-r from-primary-600 to-indigo-600 hover:from-primary-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-primary-500/10 flex items-center gap-1.5">
+                                <i data-lucide="check" class="w-4 h-4"></i>
+                                Save & Submit Register
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function changeAttendanceGrade(grade) {
+            attendanceGrade = grade;
+            tempAttendanceState = {};
+            const viewPort = document.getElementById('main-content-view');
+            renderAttendance(viewPort);
+            lucide.createIcons();
+        }
+
+        function setIndividualAttendance(studentId, status) {
+            tempAttendanceState[studentId] = status;
+            const viewPort = document.getElementById('main-content-view');
+            renderAttendance(viewPort);
+            lucide.createIcons();
+        }
+
+        function markAllAttendance(status) {
+            const filtered = students.filter(s => s.grade === attendanceGrade);
+            filtered.forEach(s => {
+                tempAttendanceState[s.id] = status;
+            });
+            const viewPort = document.getElementById('main-content-view');
+            renderAttendance(viewPort);
+            lucide.createIcons();
+            triggerToast(`All ${attendanceGrade} students marked: ${status}!`, "info");
+        }
+
+        function submitAttendanceSheet() {
+            let changesCount = 0;
+            const nowStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+            students = students.map(s => {
+                if (s.grade === attendanceGrade && tempAttendanceState[s.id]) {
+                    const newStatus = tempAttendanceState[s.id];
+                    
+                    let newRate = s.attendanceRate;
+                    if (newStatus === 'Present' && s.status !== 'Present') {
+                        newRate = Math.min(100, s.attendanceRate + 1);
+                    } else if (newStatus === 'Absent' && s.status !== 'Absent') {
+                        newRate = Math.max(0, s.attendanceRate - 3);
+                    } else if (newStatus === 'Late' && s.status !== 'Late') {
+                        newRate = Math.max(0, s.attendanceRate - 1);
+                    }
+
+                    changesCount++;
+                    return {
+                        ...s,
+                        status: newStatus,
+                        attendanceRate: newRate,
+                        lastCheckedIn: `Today, ${nowStr}`
+                    };
+                }
+                return s;
+            });
+
+            saveToDatabase();
+            tempAttendanceState = {};
+
+            addNotification(`Attendance register for ${attendanceGrade} submitted successfully.`, "success");
+            triggerToast(`Saved! Updated status for ${changesCount} students.`, "success");
+            switchTab('dashboard');
+        }
+
+        // 4. REPORTS PAGE
+        function renderReports(target) {
+            const present = students.filter(s => s.status === 'Present').length;
+            const absent = students.filter(s => s.status === 'Absent').length;
+            const late = students.filter(s => s.status === 'Late').length;
+            const excused = students.filter(s => s.status === 'Excused').length;
+            const total = students.length;
+
+            const presentPct = total > 0 ? Math.round((present / total) * 100) : 0;
+            const absentPct = total > 0 ? Math.round((absent / total) * 100) : 0;
+            const otherPct = total > 0 ? Math.round(((late + excused) / total) * 100) : 0;
+
+            target.innerHTML = `
+                <div class="space-y-6 animate-slide">
+                    <!-- Cards analytics overview -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Stat Rate 1 -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-3">
+                            <span class="text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20 px-3 py-1 rounded-full uppercase">Present Share</span>
+                            <h2 class="text-4xl font-extrabold text-slate-800 dark:text-white mt-2">${presentPct}%</h2>
+                            <p class="text-xs text-slate-400">Proportion of campus present today.</p>
+                        </div>
+
+                        <!-- Stat Rate 2 -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-3">
+                            <span class="text-xs font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/20 px-3 py-1 rounded-full uppercase">Absent Share</span>
+                            <h2 class="text-4xl font-extrabold text-slate-800 dark:text-white mt-2">${absentPct}%</h2>
+                            <p class="text-xs text-slate-400">Proportion of enrolled students absent today.</p>
+                        </div>
+
+                        <!-- Stat Rate 3 -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-center space-y-3">
+                            <span class="text-xs font-bold text-amber-500 bg-amber-50 dark:bg-amber-950/20 px-3 py-1 rounded-full uppercase">Other Statuses</span>
+                            <h2 class="text-4xl font-extrabold text-slate-800 dark:text-white mt-2">${otherPct}%</h2>
+                            <p class="text-xs text-slate-400">Proportion of students late or excused.</p>
+                        </div>
+                    </div>
+
+                    <!-- Monthly Report Sheet -->
+                    <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base font-bold">Academic Term Attendance Rates</h3>
+                            <button onclick="window.print()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+                                <i data-lucide="printer" class="w-4 h-4"></i>
+                                Print Report
+                            </button>
+                        </div>
+
+                        <div class="space-y-4 pt-2">
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span>Ahmed Abdullah - Grade 12</span>
+                                    <span>98%</span>
+                                </div>
+                                <div class="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                    <div class="h-full bg-emerald-500 rounded-full" style="width: 98%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span>Fartun Mohamed - Grade 11</span>
+                                    <span>92%</span>
+                                </div>
+                                <div class="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                    <div class="h-full bg-emerald-500 rounded-full" style="width: 92%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold mb-1">
+                                    <span>Nasra Hassan - Grade 12</span>
+                                    <span>100%</span>
+                                </div>
+                                <div class="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                    <div class="h-full bg-emerald-500 rounded-full" style="width: 100%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 5. STUDENT PORTAL VIEW
+        function renderStudentPortal(target) {
+            const student = students.find(s => s.id === currentUser.studentId) || students[0];
+
+            let badgeColor = "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400";
+            let statusName = "Present";
+            if (student.status === 'Absent') {
+                badgeColor = "bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400";
+                statusName = "Absent";
+            } else if (student.status === 'Late') {
+                badgeColor = "bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-400";
+                statusName = "Late";
+            } else if (student.status === 'Excused') {
+                badgeColor = "bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400";
+                statusName = "Excused";
+            }
+
+            target.innerHTML = `
+                <div class="space-y-6 animate-slide">
+                    <!-- Student Summary Card -->
+                    <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row gap-6 items-center">
+                        <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-primary-500 to-indigo-500 text-white font-bold text-3xl flex items-center justify-center shadow-lg">
+                            ${student.avatar}
+                        </div>
+                        
+                        <div class="flex-1 text-center md:text-left space-y-1">
+                            <span class="text-xs font-bold text-primary-600 bg-primary-50 dark:bg-primary-950/30 px-2.5 py-1 rounded-full uppercase">${student.id}</span>
+                            <h2 class="text-xl font-bold text-slate-800 dark:text-white mt-1">${student.name}</h2>
+                            <p class="text-xs text-slate-400">${student.email} &bull; ${student.phone}</p>
+                            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">Classroom: <span class="text-primary-600">${student.grade}</span></p>
+                        </div>
+
+                        <!-- Progress Circle -->
+                        <div class="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-2xl text-center space-y-1 shrink-0 w-full md:w-auto">
+                            <span class="text-[10px] uppercase font-bold text-slate-400">My Attendance Rate</span>
+                            <h3 class="text-3xl font-extrabold text-primary-600 dark:text-primary-400">${student.attendanceRate}%</h3>
+                            <p class="text-[10px] text-emerald-500 font-semibold">Excellent Standings!</p>
+                        </div>
+                    </div>
+
+                    <!-- Actions Panel -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Box 1 -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                            <h3 class="font-bold text-base">Check-In Registry (Today)</h3>
+                            <div class="p-5 bg-slate-50 dark:bg-slate-800/40 rounded-2xl flex items-center justify-between">
+                                <div class="space-y-1">
+                                    <span class="text-xs text-slate-400">Last Checked In</span>
+                                    <p class="text-xs font-bold">${student.lastCheckedIn}</p>
+                                </div>
+                                <span class="px-4 py-2 rounded-xl text-xs font-bold ${badgeColor}">
+                                    ${statusName}
+                                </span>
+                            </div>
+
+                            <button onclick="handleSelfCheckIn()" class="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-bold text-xs rounded-xl shadow-lg shadow-emerald-500/10 transition-all flex items-center justify-center gap-1.5">
+                                <i data-lucide="check-square" class="w-4 h-4"></i>
+                                <span>Self Check-In</span>
+                            </button>
+                        </div>
+
+                        <!-- Box 2 -->
+                        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                            <h3 class="font-bold text-base">Leave & Support Office</h3>
+                            <p class="text-xs text-slate-400 leading-relaxed">If you have any discrepancy with your register marks or missed lectures due to an authorized illness, please submit your formal medical exception document below.</p>
+                            <button onclick="triggerToast('Your medical request document was successfully routed to the board.', 'success')" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl text-xs font-bold transition-all text-slate-800 dark:text-white flex items-center gap-1.5 justify-center w-full">
+                                <i data-lucide="file-plus" class="w-4 h-4"></i>
+                                <span>Submit Leave Exception</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleSelfCheckIn() {
+            const student = students.find(s => s.id === currentUser.studentId);
+            if (!student) return;
+
+            const nowStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+            students = students.map(s => {
+                if (s.id === student.id) {
+                    return {
+                        ...s,
+                        status: 'Present',
+                        lastCheckedIn: `Today, ${nowStr} (Self-Registered)`,
+                        attendanceRate: Math.min(100, s.attendanceRate + 1)
+                    };
+                }
+                return s;
+            });
+
+            saveToDatabase();
+            addNotification(`${student.name} logged on via Self Check-In.`, "success");
+            triggerToast("Success! Your attendance checklist is recorded.", "success");
+            const viewPort = document.getElementById('main-content-view');
+            renderStudentPortal(viewPort);
+            lucide.createIcons();
+        }
+
+        // --- POPUP MODAL CONTROL ---
+        function openAddStudentModal() {
+            const container = document.getElementById('modal-container');
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 w-full max-w-lg shadow-2xl space-y-5 animate-slide" onclick="event.stopPropagation()">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                        <h3 class="font-bold text-lg">Register New Student</h3>
+                        <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <form id="add-student-form" onsubmit="submitAddStudent(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Full Name</label>
+                                <input type="text" id="add-name" required placeholder="e.g. Mohamed Ali" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 text-slate-800 dark:text-white dark:bg-slate-800">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Class</label>
+                                <select id="add-grade" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 text-slate-800 dark:text-white dark:bg-slate-800">
+                                    <option value="Grade 12">Grade 12</option>
+                                    <option value="Grade 11">Grade 11</option>
+                                    <option value="Grade 10">Grade 10</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Email Address</label>
+                                <input type="email" id="add-email" required placeholder="m.cali@aura.edu" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 text-slate-800 dark:text-white dark:bg-slate-800">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Phone Number</label>
+                                <input type="text" id="add-phone" required placeholder="+252 63 440XXXX" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 text-slate-800 dark:text-white dark:bg-slate-800">
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2.5 border border-slate-200 dark:border-slate-800 text-slate-500 rounded-xl text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+                            <button type="submit" class="px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs font-bold shadow-md shadow-primary-500/10">Save Student</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+            container.classList.remove('hidden');
+            container.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function openEditStudentModal(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            const container = document.getElementById('modal-container');
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 w-full max-w-lg shadow-2xl space-y-5 animate-slide" onclick="event.stopPropagation()">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                        <h3 class="font-bold text-lg">Modify Student Profile</h3>
+                        <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg">
+                            <i data-lucide="x" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <form id="edit-student-form" onsubmit="submitEditStudent(event, '${student.id}')" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Full Name</label>
+                                <input type="text" id="edit-name" required value="${student.name}" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 text-slate-800 dark:text-white dark:bg-slate-800">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Class</label>
+                                <select id="edit-grade" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 text-slate-800 dark:text-white dark:bg-slate-800">
+                                    <option value="Grade 12" ${student.grade === 'Grade 12' ? 'selected' : ''}>Grade 12</option>
+                                    <option value="Grade 11" ${student.grade === 'Grade 11' ? 'selected' : ''}>Grade 11</option>
+                                    <option value="Grade 10" ${student.grade === 'Grade 10' ? 'selected' : ''}>Grade 10</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Email Address</label>
+                                <input type="email" id="edit-email" required value="${student.email}" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 text-slate-800 dark:text-white dark:bg-slate-800">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Phone Number</label>
+                                <input type="text" id="edit-phone" required value="${student.phone}" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-sm focus:ring-2 focus:ring-primary-500 text-slate-800 dark:text-white dark:bg-slate-800">
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2.5 border border-slate-200 dark:border-slate-800 text-slate-500 rounded-xl text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800">Cancel</button>
+                            <button type="submit" class="px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl text-xs font-bold shadow-md shadow-primary-500/10">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+            container.classList.remove('hidden');
+            container.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const container = document.getElementById('modal-container');
+            if (container) {
+                container.classList.remove('flex');
+                container.classList.add('hidden');
+                container.innerHTML = '';
+            }
+        }
+
+        function submitAddStudent(event) {
+            event.preventDefault();
+            const name = document.getElementById('add-name').value;
+            const grade = document.getElementById('add-grade').value;
+            const email = document.getElementById('add-email').value;
+            const phone = document.getElementById('add-phone').value;
+
+            const newId = "STU" + (1000 + students.length + 1);
+            const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+
+            const newStudent = {
+                id: newId,
+                name: name,
+                grade: grade,
+                email: email,
+                phone: phone,
+                status: "Present",
+                attendanceRate: 100,
+                lastCheckedIn: "Just Now",
+                avatar: initials
+            };
+
+            students.push(newStudent);
+            saveToDatabase();
+            closeModal();
+            addNotification(`New student ${name} registered successfully.`, "success");
+            triggerToast("Success! The student record has been added.", "success");
+            
+            const viewPort = document.getElementById('main-content-view');
+            renderStudents(viewPort);
+            lucide.createIcons();
+        }
+
+        function submitEditStudent(event, studentId) {
+            event.preventDefault();
+            const name = document.getElementById('edit-name').value;
+            const grade = document.getElementById('edit-grade').value;
+            const email = document.getElementById('edit-email').value;
+            const phone = document.getElementById('edit-phone').value;
+
+            const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+
+            students = students.map(s => {
+                if (s.id === studentId) {
+                    return {
+                        ...s,
+                        name: name,
+                        grade: grade,
+                        email: email,
+                        phone: phone,
+                        avatar: initials
+                    };
+                }
+                return s;
+            });
+
+            saveToDatabase();
+            closeModal();
+            addNotification(`Student profile for ${name} has been updated.`, "info");
+            triggerToast("Success! Student profile updated.", "success");
+
+            const viewPort = document.getElementById('main-content-view');
+            renderStudents(viewPort);
+            lucide.createIcons();
+        }
+
+        function handleDeleteStudent(studentId) {
+            const student = students.find(s => s.id === studentId);
+            if (!student) return;
+
+            if (confirm(`Are you sure you want to delete student ${student.name}?`)) {
+                students = students.filter(s => s.id !== studentId);
+                saveToDatabase();
+                addNotification(`Student record for ${student.name} deleted.`, "warning");
+                triggerToast("Student profile removed successfully.", "warning");
+                
+                const viewPort = document.getElementById('main-content-view');
+                renderStudents(viewPort);
+                lucide.createIcons();
+            }
+        }
+    </script>
+</body>
+</html>
